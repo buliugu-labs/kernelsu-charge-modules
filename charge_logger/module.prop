@@ -1,0 +1,6 @@
+id=charge_logger
+name=充电日志记录器
+version=v1.3
+versionCode=4
+author=OpenCode
+description=只读采样充电相关 sysfs 节点(电池/USB/qcom-battery), 每 5 秒追加到 /data/adb/charge_logger.log。v1.3: wake_lock 防 doze 空窗; 告警通道诚实化(亮屏=可靠/通知=尝试/声音=播放器代播实验); 移除已死的振动与 tinyplay 路径。v1.1: 电量阈值告警+锁存。不写任何系统节点。日志超 1MB 自动轮转。

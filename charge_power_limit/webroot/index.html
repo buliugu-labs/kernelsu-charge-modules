@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>充电功耗限制</title>
+<style>
+:root{--bg:#000000;--card:#000000;--fg:#e8eaed;--mut:#9aa0a6;--acc:#ffffff;--line:#2a3038}
+@media (prefers-color-scheme: light){:root{--bg:#ffffff;--card:#ffffff;--fg:#1a1c1e;--mut:#5f6368;--acc:#0b8f4d;--line:#dfe3df}}
+html.light{--bg:#ffffff;--card:#ffffff;--fg:#1a1c1e;--mut:#5f6368;--acc:#000000;--line:#dfe3df}
+html.dark{--bg:#000000;--card:#000000;--fg:#e8eaed;--mut:#9aa0a6;--acc:#ffffff;--line:#2a3038}
+*{box-sizing:border-box;margin:0;padding:0}
+@font-face{font-family:'Geist Mono';src:url('fonts/GeistMono-var.woff2') format('woff2-variations');font-weight:100 900;font-style:normal;font-display:swap}
+body{background:var(--bg);color:var(--fg);font-family:'Geist Mono',system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;padding:16px 14px 24px;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:baseline;gap:10px;padding:2px 4px;flex-wrap:wrap}
+header h1{font-size:19px;font-weight:700}
+header .sub{font-size:11px;color:var(--mut)}
+.brandbar{height:3px;margin:-16px -14px 0;background:linear-gradient(90deg,#a855f7 0%,#ef4444 35%,#f97316 65%,#22d3ee 100%)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tb-left{display:flex;flex-direction:column;gap:2px;min-width:0}
+.topbar h1{font-size:17px;font-weight:700}
+.topbar .sub{font-size:11px;color:var(--mut)}
+.tb-btn{padding:7px 12px;border:1px solid var(--fg);color:var(--bg);background:var(--fg);font-size:12px;cursor:pointer;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.tb-btn .ic-moon{display:none}
+html.light .tb-btn .ic-sun{display:none}
+html.light .tb-btn .ic-moon{display:inline}
+::view-transition-old(root){animation:none}
+@keyframes ksu-theme-reveal{
+  from{clip-path:circle(0px at var(--tx) var(--ty))}
+  to{clip-path:circle(var(--tr) at var(--tx) var(--ty))}
+}
+html.revealing::view-transition-new(root){animation:ksu-theme-reveal 480ms cubic-bezier(.4,0,.2,1) both}
+.warn{background:transparent;border:none;padding:0 2px;font-size:13px;color:#ff5252}
+.card{background:var(--card);border-radius:16px;padding:16px}
+.divider{height:1px;background:var(--fg);width:calc(100% - 16px);margin:2px auto}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
+.cell label{display:block;font-size:11px;color:var(--mut);margin-bottom:2px}
+.cell b{font-size:15px;font-weight:600;white-space:nowrap}
+.bigrow{display:flex;align-items:baseline;gap:8px;justify-content:center;margin:2px 0 12px}
+#aBig{font-size:54px;font-weight:800;color:var(--acc);line-height:1}
+.unit{font-size:20px;color:var(--mut);font-weight:600}
+.equiv{font-size:14px;color:var(--mut);margin-left:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:var(--mut);cursor:pointer;border-radius:0 !important;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;background:var(--fg);border:none;border-radius:0;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--fg);border:none;border-radius:0;cursor:pointer}
+input[type=range]::-moz-range-track{height:4px;background:var(--fg);border:none}
+.ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--mut);padding:0 2px;margin-bottom:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{flex:1;min-width:60px;padding:9px 0;border-radius:10px;border:1px solid currentColor;background:transparent;color:var(--fg);font-size:13px}
+.chips button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+.hint{font-size:12px;color:var(--mut);margin:12px 0 2px;line-height:1.6}
+.switchRow{display:flex;align-items:center;gap:9px;font-size:13px;margin:12px 0 4px;cursor:pointer}
+.switchRow input{width:18px;height:18px;accent-color:var(--acc);flex:none}
+.btnrow{display:flex;gap:10px;margin-top:12px}
+.btnrow button{flex:1;padding:12px 0;border-radius:12px;border:1px solid currentColor;background:transparent;color:var(--fg);font-size:14px;cursor:pointer}
+.btnrow button:active{transform:scale(.98)}
+.btnrow .primary{background:var(--fg);border-color:var(--fg);color:var(--bg);font-weight:700}
+.msg{min-height:18px;font-size:12px;margin-top:10px;line-height:1.5;word-break:break-all}
+.msg.ok{color:var(--acc)}
+.msg.err{color:#e57373}
+button.pressed{transform:scale(.94);filter:brightness(.85)}
+button[disabled]{opacity:.55;cursor:default}
+footer{font-size:11px;color:var(--mut);text-align:center;line-height:1.7;padding:0 8px}
+.card,.warn,pre,.btnrow button,.chips button,input,button{border-radius:5px !important}
+</style>
+</head>
+<body>
+<div class="brandbar"></div>
+<div class="wrap">
+  <div class="topbar">
+    <div class="tb-left">
+      <h1>充电功耗限制</h1>
+      <span class="sub">小米13Pro · KernelSU 模块 v1.4 · 学习模式 + 安培刻度</span>
+    </div>
+    <button id="themeBtn" class="tb-btn" aria-label="切换主题">
+      <svg class="ic-sun" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><line x1="8" y1="0.8" x2="8" y2="2.6"/><line x1="8" y1="13.4" x2="8" y2="15.2"/><line x1="0.8" y1="8" x2="2.6" y2="8"/><line x1="13.4" y1="8" x2="15.2" y2="8"/><line x1="2.9" y1="2.9" x2="4.2" y2="4.2"/><line x1="11.8" y1="11.8" x2="13.1" y2="13.1"/><line x1="2.9" y1="13.1" x2="4.2" y2="11.8"/><line x1="11.8" y1="4.2" x2="13.1" y2="2.9"/></g></svg>
+      <svg class="ic-moon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M13.5 9.8A6 6 0 0 1 6.2 2.5 6 6 0 1 0 13.5 9.8Z"/></svg>
+    </button>
+  </div>
+
+  <div id="bridgeWarn" class="warn" hidden>未检测到 KernelSU 桥接（ksu）。请在 KernelSU 管理器的「模块」页点击本模块的界面按钮打开此页面。</div>
+
+  <section class="card">
+    <div class="grid">
+      <div class="cell"><label>状态</label><b id="sStatus">--</b></div>
+      <div class="cell"><label>电量</label><b id="sCap">--</b></div>
+      <div class="cell"><label>温度</label><b id="sTemp">--</b></div>
+      <div class="cell"><label>实际电流</label><b id="sNow">--</b></div>
+      <div class="cell"><label>实际功率</label><b id="sWatt">--</b></div>
+      <div class="cell"><label>系统当前限制</label><b id="sFcc">--</b></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>学习与适配</h2>
+    <div class="runline" style="font-size:13px"><span class="dot" id="modeDot"></span><span id="modeText">检测中…</span></div>
+    <div class="meta" id="learnStat">--</div>
+    <div class="btnrow" style="margin-top:10px">
+      <button id="learnBtn">进入学习模式</button>
+      <button id="stopLearnBtn" class="primary">结束学习 · 转强制</button>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="card">
+    <div class="bigrow"><span id="aBig">3.35</span><span class="unit">A</span><span class="equiv" id="cRate">≈ 0.70 C</span></div>
+    <input type="range" id="slider" min="500000" max="8000000" step="50000" value="3350000">
+    <div class="ticks"><span>0.5A</span><span>2A</span><span>3.35A</span><span>5A</span><span>6.5A</span><span>8A</span></div>
+    <div class="chips" id="chips">
+      <button data-ua="2000000">2.0A</button>
+      <button data-ua="3350000">3.35A</button>
+      <button data-ua="5000000">5.0A</button>
+      <button data-ua="6500000">6.5A</button>
+      <button data-ua="8000000">8.0A 原装</button>
+    </div>
+    <div class="hint">滑块 = 基础/高电量段电池侧恒流上限（安培）。原装 ≈ 8~10A（≈2C）；安培越小 = 越慢、越凉、越养电池。3.35A(0.7C) 即旧称"67W"档。低电快充分层可在下方单独放宽。</div>
+    <label class="switchRow"><input type="checkbox" id="thermal" checked> 高温保护：电池 ≥42°C 时自动降到 1A</label>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:2px 0 0">
+      <label style="flex:1;min-width:210px;line-height:2">低电快充分层：电量 &lt;<input type="number" id="socTierIn" min="0" max="100" style="width:52px;padding:5px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:13px">% 时放宽到 <input type="number" id="limHiIn" min="0" max="8" step="0.05" style="width:60px;padding:5px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:13px">A（填 0 = 关闭）</label>
+      <label style="flex:1;min-width:210px;line-height:2">预热降档：≥<input type="number" id="warmTIn" min="20" max="60" step="0.5" style="width:56px;padding:5px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:13px">°C 先收到 <input type="number" id="warmPIn" min="0" max="100" style="width:52px;padding:5px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:13px">%（填 0 = 关闭）</label>
+    </div>
+    <div class="btnrow">
+      <button id="applyBtn" class="primary">应用限制</button>
+      <button id="resetBtn">恢复默认 3.35A</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </section>
+
+  <footer>
+    设置写入 limit.conf，后台循环每 30 秒强制执行一次，重启后依然有效。<br>
+    已配置限制：<span id="cfgLimit">--</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var CONF = '/data/adb/modules/charge_power_limit/limit.conf';
+  var LCONF = '/data/adb/modules/charge_power_limit/learn.conf';
+  var LLOG = '/data/adb/modules/charge_power_limit/learn.log';
+  var FCCN = '/sys/class/power_supply/battery/constant_charge_current';
+  var C_MAH = 4820; // 默认设计容量; 学习模式估算出实测值后覆盖
+  var THERMAL_TEMP = 420;
+  var THERMAL_LIMIT_UA = 1000000;
+  var DEFAULT_UA = 3350000;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var slider = $('slider'), msgEl = $('msg');
+  var state = { ua: DEFAULT_UA, thermalOn: true, fromConf: false, mode: 'enforce', prefilled: false };
+  var cbi = 0;
+  var NO_BRIDGE = (typeof ksu === 'undefined');
+
+  function kexec(cmd) {
+    return new Promise(function (resolve, reject) {
+      if (typeof ksu === 'undefined') { reject(new Error('ksu bridge unavailable')); return; }
+      var name = '__kcb' + (++cbi);
+      window[name] = function (errno, stdout, stderr) {
+        delete window[name];
+        resolve({ errno: errno, stdout: stdout || '', stderr: stderr || '' });
+      };
+      try { ksu.exec(cmd, JSON.stringify({}), name); }
+      catch (e) { delete window[name]; reject(e); }
+    });
+  }
+  function toast(t) { try { ksu.toast(t); } catch (e) {} }
+  function showMsg(text, ok) { msgEl.textContent = text; msgEl.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  function fmtA(ua) { return (ua / 1e6).toFixed(2); }
+  function cOf(ua) { return (ua / 1e6 / (C_MAH / 1000)).toFixed(2); }
+
+  function updateBig() {
+    var ua = parseInt(slider.value, 10);
+    $('aBig').textContent = fmtA(ua);
+    $('cRate').textContent = '≈ ' + cOf(ua) + ' C';
+    var pct = ((ua - 500000) / (8000000 - 500000)) * 100;
+    slider.style.background = 'linear-gradient(90deg, var(--fg) 0%, var(--fg) ' + pct + '%, var(--mut) ' + pct + '%, var(--mut) 100%)';
+    var chips = $('chips').getElementsByTagName('button');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].className = (chips[i].getAttribute('data-ua') === slider.value) ? 'on' : '';
+    }
+  }
+
+  var STA_MAP = { 'Charging': '充电中', 'Full': '已充满', 'Not charging': '未充电', 'Discharging': '放电中' };
+  function refresh() {
+    var cmd = 'B=/sys/class/power_supply/battery;' +
+      ' echo STA=$(cat $B/status 2>/dev/null);' +
+      ' echo CAP=$(cat $B/capacity 2>/dev/null);' +
+      ' echo TEMP=$(cat $B/temp 2>/dev/null);' +
+      ' echo NOW=$(cat $B/current_now 2>/dev/null);' +
+      ' echo VNOW=$(cat $B/voltage_now 2>/dev/null);' +
+      ' echo FCC=$(cat ' + FCCN + ' 2>/dev/null);' +
+      " echo CFG=$(cat " + CONF + " 2>/dev/null | tr '\\n' ';');" +
+      " echo LC=$(cat " + LCONF + " 2>/dev/null | tr '\\n' ';');" +
+      ' echo LS=$(wc -l < ' + LLOG + ' 2>/dev/null);';
+    kexec(cmd).then(function (r) {
+      if (r.errno !== 0) { showMsg('读取状态失败: ' + (r.stderr || 'errno ' + r.errno), false); return; }
+      var kv = {};
+      r.stdout.split('\n').forEach(function (line) {
+        var i = line.indexOf('=');
+        if (i > 0) kv[line.slice(0, i)] = line.slice(i + 1);
+      });
+      var num = function (v) { var n = parseInt(v, 10); return isFinite(n) ? n : null; };
+
+      $('sStatus').textContent = STA_MAP[kv.STA] || (kv.STA || '--');
+      var cap = num(kv.CAP); $('sCap').textContent = cap === null ? '--' : cap + '%';
+      var tp = num(kv.TEMP); $('sTemp').textContent = tp === null ? '--' : (tp / 10).toFixed(1) + '°C';
+      var now = num(kv.NOW), vn = num(kv.VNOW);
+      $('sNow').textContent = now === null ? '--' : (Math.abs(now) / 1000).toFixed(0) + ' mA';
+      if (now !== null && vn !== null && kv.STA === 'Charging') {
+        $('sWatt').textContent = ((vn / 1e6) * (Math.abs(now) / 1e6)).toFixed(1) + ' W';
+      } else { $('sWatt').textContent = '--'; }
+      var fcc = num(kv.FCC);
+      $('sFcc').textContent = fcc === null ? '--' : fmtA(fcc) + ' A · ' + cOf(fcc) + ' C';
+
+      var conf = {};
+      (kv.CFG || '').split(';').forEach(function (pair) {
+        var i = pair.indexOf('=');
+        if (i > 0) conf[pair.slice(0, i)] = pair.slice(i + 1);
+      });
+      var cl = num(conf.LIMIT_UA);
+      $('cfgLimit').textContent = cl === null
+        ? '默认 ' + fmtA(DEFAULT_UA) + ' A (' + cOf(DEFAULT_UA) + ' C)'
+        : fmtA(cl) + ' A (' + cOf(cl) + ' C)';
+      if (conf.THERMAL_ON !== undefined) {
+        $('thermal').checked = conf.THERMAL_ON === '1';
+        state.thermalOn = $('thermal').checked;
+      }
+      if (!state.fromConf && cl !== null) {
+        state.fromConf = true;
+        slider.value = Math.min(8000000, Math.max(500000, Math.round(cl / 50000) * 50000));
+        state.ua = parseInt(slider.value, 10);
+        updateBig();
+      }
+
+      // ---- 学习与适配 ----
+      var hasConf = (kv.CFG || '') !== '';
+      state.mode = conf.MODE === 'learn' ? 'learn' : (conf.MODE === 'enforce' ? 'enforce' : (hasConf ? 'enforce' : 'learn'));
+      $('modeText').textContent = state.mode === 'learn' ? '学习模式（只记录不干预）' : '强制模式（限制生效中）';
+      $('modeDot').className = 'dot ' + (state.mode === 'enforce' ? 'on' : 'off');
+      var lcfg = {};
+      (kv.LC || '').split(';').forEach(function (pair) {
+        var i = pair.indexOf('=');
+        if (i > 0) lcfg[pair.slice(0, i)] = pair.slice(i + 1);
+      });
+      var capMah = parseInt(lcfg.CAP_EST_MAH, 10);
+      if (isFinite(capMah) && capMah >= 500 && capMah <= 20000) {
+        C_MAH = capMah;
+        updateBig();
+      }
+      var lsTxt = '学习样本 ' + (parseInt(kv.LS, 10) || 0) + ' 行 · ';
+      lsTxt += isFinite(capMah) && capMah >= 500 ? '估算容量 ' + capMah + ' mAh' : '容量待估算(需充电累计≥5%)';
+      if (lcfg.AVG_IBAT_MA) lsTxt += ' · 原装电流均 ' + (lcfg.AVG_IBAT_MA / 1000).toFixed(2) + 'A';
+      if (lcfg.AVG_UV_MV) lsTxt += ' · 总线均 ' + (lcfg.AVG_UV_MV / 1000).toFixed(1) + 'V';
+      $('learnStat').textContent = lsTxt;
+
+      if (!state.prefilled && hasConf) {
+        state.prefilled = true;
+        $('socTierIn').value = conf.SOC_TIER !== undefined ? conf.SOC_TIER : 0;
+        var hiU = parseInt(conf.LIMIT_HI_UA, 10);
+        $('limHiIn').value = isFinite(hiU) && hiU > 0 ? (hiU / 1e6).toFixed(2) : 0;
+        var wt = parseInt(conf.WARM_TEMP, 10);
+        $('warmTIn').value = isFinite(wt) && wt > 0 ? (wt / 10).toFixed(1) : 37;
+        $('warmPIn').value = conf.WARM_PCT !== undefined ? conf.WARM_PCT : 0;
+      }
+    }).catch(function (e) { if (!NO_BRIDGE) showMsg('执行失败: ' + e.message, false); });
+  }
+
+  function apply(ua, thermalOn, silent, msgText) {
+    var on = thermalOn ? 1 : 0;
+    var tier = parseInt($('socTierIn').value, 10);
+    if (!isFinite(tier) || tier < 0) tier = 0; if (tier > 100) tier = 100;
+    var hiA = parseFloat($('limHiIn').value);
+    if (!isFinite(hiA) || hiA < 0) hiA = 0; if (hiA > 8) hiA = 8;
+    var hiUA = Math.round(hiA * 1e6);
+    var wT = parseFloat($('warmTIn').value);
+    if (!isFinite(wT) || wT < 20) wT = 37; if (wT > 60) wT = 60;
+    var wP = parseInt($('warmPIn').value, 10);
+    if (!isFinite(wP) || wP < 0) wP = 0; if (wP > 100) wP = 100;
+    var wT10 = Math.round(wT * 10);
+    var fccWrite = state.mode === 'learn' ? '' : ' && echo ' + ua + ' > ' + FCCN;
+    var cmd = "printf 'MODE=%s\\nLIMIT_UA=%d\\nSOC_TIER=%d\\nLIMIT_HI_UA=%d\\nTHERMAL_ON=%d\\nTHERMAL_TEMP=%d\\nTHERMAL_LIMIT_UA=%d\\nWARM_TEMP=%d\\nWARM_PCT=%d\\n' " +
+      "'" + state.mode + "' " + ua + ' ' + tier + ' ' + hiUA + ' ' + on + ' ' + THERMAL_TEMP + ' ' + THERMAL_LIMIT_UA + ' ' + wT10 + ' ' + wP +
+      ' > ' + CONF + fccWrite;
+    kexec(cmd).then(function (r) {
+      if (r.errno !== 0) { showMsg('应用失败: ' + (r.stderr || 'errno ' + r.errno), false); return; }
+      state.ua = ua; state.thermalOn = thermalOn; state.fromConf = true;
+      showMsg(msgText || ('已应用 ' + fmtA(ua) + 'A (' + cOf(ua) + 'C)' + (thermalOn ? ' · 高温保护开' : ' · 高温保护关') + (state.mode === 'enforce' ? '，30 秒内强制执行' : ''), true));
+      if (!silent) toast(state.mode === 'learn' ? '已进入学习模式' : '充电限制已设为 ' + fmtA(ua) + 'A');
+      setTimeout(refresh, 1200);
+    }).catch(function (e) { if (!NO_BRIDGE) showMsg('执行失败: ' + e.message, false); });
+  }
+
+  slider.addEventListener('input', updateBig);
+  slider.addEventListener('change', function () { apply(parseInt(slider.value, 10), $('thermal').checked, false); });
+  $('chips').addEventListener('click', function (ev) {
+    var ua = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-ua');
+    if (!ua) return;
+    slider.value = ua; updateBig();
+    apply(parseInt(ua, 10), $('thermal').checked, false);
+  });
+  $('thermal').addEventListener('change', function () {
+    toast('高温保护 ' + ($('thermal').checked ? '开' : '关'));
+    apply(parseInt(slider.value, 10), $('thermal').checked, true);
+  });
+  $('applyBtn').addEventListener('click', function () { apply(parseInt(slider.value, 10), $('thermal').checked, false); });
+  $('resetBtn').addEventListener('click', function () {
+    slider.value = DEFAULT_UA; $('thermal').checked = true; updateBig();
+    apply(DEFAULT_UA, true, false);
+  });
+  $('learnBtn').addEventListener('click', function () {
+    state.mode = 'learn';
+    apply(parseInt(slider.value, 10), $('thermal').checked, false, '已进入学习模式：只记录不干预。充电累计满 5% 电量后自动估算真实容量，用于 C 率换算与换机适配。');
+  });
+  $('stopLearnBtn').addEventListener('click', function () {
+    state.mode = 'enforce';
+    apply(parseInt(slider.value, 10), $('thermal').checked, false, '已转强制模式：限制立即生效（30 秒内强制执行）。');
+  });
+
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (b) { b.classList.add('pressed'); setTimeout(function () { b.classList.remove('pressed'); }, 160); }
+  }, true);
+
+  var htmlEl = document.documentElement;
+  var themeBtn = $('themeBtn');
+  function curTheme() { return htmlEl.classList.contains('light') ? 'light' : 'dark'; }
+  function setTheme(t) {
+    htmlEl.classList.toggle('light', t === 'light');
+    htmlEl.classList.toggle('dark', t === 'dark');
+    try { localStorage.setItem('uiTheme', t); } catch (e) {}
+  }
+  themeBtn.addEventListener('click', function (e) {
+    var next = curTheme() === 'light' ? 'dark' : 'light';
+    var rect = themeBtn.getBoundingClientRect();
+    var x = (e && e.clientX) ? e.clientX : (rect.left + rect.width / 2);
+    var y = (e && e.clientY) ? e.clientY : (rect.top + rect.height / 2);
+    if (!document.startViewTransition) { setTheme(next); return; }
+    var r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    htmlEl.style.setProperty('--tx', x + 'px');
+    htmlEl.style.setProperty('--ty', y + 'px');
+    htmlEl.style.setProperty('--tr', r + 'px');
+    htmlEl.classList.add('revealing');
+    var vt = document.startViewTransition(function () { setTheme(next); });
+    vt.finished.finally(function () { htmlEl.classList.remove('revealing'); });
+  });
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem('uiTheme'); } catch (e) {}
+    if (!saved) saved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+    setTheme(saved);
+  })();
+
+  if (NO_BRIDGE) {
+    $('bridgeWarn').hidden = false;
+  }
+  updateBig();
+  refresh();
+  setInterval(refresh, 3000);
+})();
+</script>
+</body>
+</html>

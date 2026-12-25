@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>充电日志记录器</title>
+<style>
+:root{--bg:#000000;--card:#000000;--fg:#e8eaed;--mut:#9aa0a6;--acc:#ffffff;--line:#2a3038}
+@media (prefers-color-scheme: light){:root{--bg:#ffffff;--card:#ffffff;--fg:#1a1c1e;--mut:#5f6368;--acc:#0b8f4d;--line:#dfe3df}}
+html.light{--bg:#ffffff;--card:#ffffff;--fg:#1a1c1e;--mut:#5f6368;--acc:#000000;--line:#dfe3df}
+html.dark{--bg:#000000;--card:#000000;--fg:#e8eaed;--mut:#9aa0a6;--acc:#ffffff;--line:#2a3038}
+*{box-sizing:border-box;margin:0;padding:0}
+@font-face{font-family:'Geist Mono';src:url('fonts/GeistMono-var.woff2') format('woff2-variations');font-weight:100 900;font-style:normal;font-display:swap}
+body{background:var(--bg);color:var(--fg);font-family:'Geist Mono',system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;padding:16px 14px 24px;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.brandbar{height:3px;margin:-16px -14px 0;background:linear-gradient(90deg,#a855f7 0%,#ef4444 35%,#f97316 65%,#22d3ee 100%)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tb-left{display:flex;flex-direction:column;gap:2px;min-width:0}
+.topbar h1{font-size:17px;font-weight:700}
+.topbar .sub{font-size:11px;color:var(--mut)}
+.tb-btn{padding:7px 12px;border:1px solid var(--fg);color:var(--bg);background:var(--fg);font-size:12px;cursor:pointer;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.tb-btn .ic-moon{display:none}
+html.light .tb-btn .ic-sun{display:none}
+html.light .tb-btn .ic-moon{display:inline}
+::view-transition-old(root){animation:none}
+@keyframes ksu-theme-reveal{
+  from{clip-path:circle(0px at var(--tx) var(--ty))}
+  to{clip-path:circle(var(--tr) at var(--tx) var(--ty))}
+}
+html.revealing::view-transition-new(root){animation:ksu-theme-reveal 480ms cubic-bezier(.4,0,.2,1) both}
+.warn{background:transparent;border:none;padding:0 2px;font-size:13px;color:#ff5252}
+.card{background:var(--card);border-radius:16px;padding:16px}
+.card h2{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:10px}
+.divider{height:1px;background:var(--fg);width:calc(100% - 16px);margin:2px auto}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
+.cell label{display:block;font-size:11px;color:var(--mut);margin-bottom:2px}
+.cell b{font-size:14px;font-weight:600;white-space:nowrap}
+.runline{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:#666;flex:none}
+.dot.on{background:var(--fg)}
+.dot.off{background:#e57373}
+.meta{font-size:11px;color:var(--mut);margin-top:8px}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.btnrow button{flex:1;min-width:96px;padding:11px 0;border:1px solid currentColor;background:transparent;color:var(--fg);font-size:13px;cursor:pointer}
+.btnrow button:active{transform:scale(.98)}
+.btnrow .danger{border-color:#e57373;color:#e57373}
+.btnrow .primary{background:var(--fg);border-color:var(--fg);color:var(--bg);font-weight:700}
+pre{background:rgba(128,128,128,.14);border:none;padding:10px;font-size:10.5px;line-height:1.5;max-height:42vh;overflow:auto;white-space:pre;font-family:'Geist Mono',ui-monospace,Consolas,monospace}
+.msg{min-height:18px;font-size:12px;margin-top:10px;line-height:1.5;word-break:break-all}
+footer{font-size:11px;color:var(--mut);text-align:center;line-height:1.7;padding:0 8px}
+button.pressed{transform:scale(.94);filter:brightness(.85)}
+button[disabled]{opacity:.55;cursor:default}
+.card,.warn,pre,.btnrow button,.chips button,input,button{border-radius:5px !important}
+input[type=number],input[type=radio]{accent-color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="brandbar"></div>
+<div class="wrap">
+  <div class="topbar">
+    <div class="tb-left">
+      <h1>充电日志记录器</h1>
+      <span class="sub">小米13Pro · KernelSU 模块 v1.3 · 只读采样 + 电量告警</span>
+    </div>
+    <button id="themeBtn" class="tb-btn" aria-label="切换主题">
+      <svg class="ic-sun" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><line x1="8" y1="0.8" x2="8" y2="2.6"/><line x1="8" y1="13.4" x2="8" y2="15.2"/><line x1="0.8" y1="8" x2="2.6" y2="8"/><line x1="13.4" y1="8" x2="15.2" y2="8"/><line x1="2.9" y1="2.9" x2="4.2" y2="4.2"/><line x1="11.8" y1="11.8" x2="13.1" y2="13.1"/><line x1="2.9" y1="13.1" x2="4.2" y2="11.8"/><line x1="11.8" y1="4.2" x2="13.1" y2="2.9"/></g></svg>
+      <svg class="ic-moon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M13.5 9.8A6 6 0 0 1 6.2 2.5 6 6 0 1 0 13.5 9.8Z"/></svg>
+    </button>
+  </div>
+
+  <div id="bridgeWarn" class="warn" hidden>未检测到 KernelSU 桥接（ksu）。请在 KernelSU 管理器的「模块」页点击本模块的界面按钮打开此页面。</div>
+
+  <section class="card">
+    <div class="runline"><span class="dot" id="dot"></span><span id="runText">检测中…</span></div>
+    <div class="meta" id="metaLine">--</div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="card">
+    <h2>最近一次采样快照</h2>
+    <div class="grid">
+      <div class="cell"><label>电量</label><b id="sCap">--</b></div>
+      <div class="cell"><label>温度</label><b id="sTemp">--</b></div>
+      <div class="cell"><label>充电电流</label><b id="sIbat">--</b></div>
+      <div class="cell"><label>电池电压</label><b id="sVbat">--</b></div>
+      <div class="cell"><label>charge_type</label><b id="sCtype">--</b></div>
+      <div class="cell"><label>FCC</label><b id="sFcc">--</b></div>
+      <div class="cell"><label>ccl 档位</label><b id="sCcl">--</b></div>
+      <div class="cell"><label>USB 电压</label><b id="sUv">--</b></div>
+      <div class="cell"><label>USB 电流</label><b id="sUi">--</b></div>
+      <div class="cell"><label>usb type</label><b id="sUt">--</b></div>
+      <div class="cell"><label>real_type</label><b id="sRt">--</b></div>
+      <div class="cell"><label>fastchg_mode</label><b id="sFcm">--</b></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>控制</h2>
+    <div class="btnrow">
+      <button id="stopBtn" class="danger">停止记录</button>
+      <button id="resumeBtn" class="primary">恢复记录</button>
+      <button id="clearBtn">清空日志</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>电量告警（越限一次性提醒，锁存需手动重置）</h2>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+      <label style="flex:1;min-width:150px;font-size:12px;color:var(--mut)">放电 ≤
+        <input type="number" id="belowIn" min="0" max="100" placeholder="25" style="width:62px;padding:6px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:14px"> % 时提醒</label>
+      <label style="flex:1;min-width:150px;font-size:12px;color:var(--mut)">充电 ≥
+        <input type="number" id="aboveIn" min="0" max="100" placeholder="50" style="width:62px;padding:6px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:14px"> % 时提醒</label>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--mut)">
+      <label style="cursor:pointer"><input type="radio" name="amode" value="gentle" checked> 温和: 亮屏+通知</label>
+      <label style="cursor:pointer"><input type="radio" name="amode" value="full"> 全开: +播放器声音(实验)</label>
+      <label style="cursor:pointer"><input type="radio" name="amode" value="silent"> 安静: 仅亮屏</label>
+    </div>
+    <div class="btnrow">
+      <button id="saveAlertBtn" class="primary">保存阈值</button>
+      <button id="resetLatchBtn">重置锁存</button>
+      <button id="testAlertBtn">通道自测</button>
+    </div>
+    <div class="meta" id="alertStat">--</div>
+    <div class="msg" id="alertMsg"></div>
+  </section>
+
+  <section class="card">
+    <h2>日志尾部（最近 200 行）</h2>
+    <pre id="logTail">--</pre>
+  </section>
+
+  <footer>每 5 秒采样一次(wake_lock 防打盹)；日志 /data/adb/charge_logger.log，超 1MB 轮转。<br>告警通道现实: 亮屏=可靠 · 通知=碰运气 · 声音=播放器代播(实验)；本 ROM 无 shell 级声音/振动通道。</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var LOGF = '/data/adb/charge_logger.log';
+  var MOD = '/data/adb/modules/charge_logger';
+  var $ = function (id) { return document.getElementById(id); };
+  var cbi = 0;
+  var NO_BRIDGE = (typeof ksu === 'undefined');
+
+  function kexec(cmd) {
+    return new Promise(function (resolve, reject) {
+      if (typeof ksu === 'undefined') { reject(new Error('ksu bridge unavailable')); return; }
+      var name = '__kcb' + (++cbi);
+      window[name] = function (errno, stdout, stderr) {
+        delete window[name];
+        resolve({ errno: errno, stdout: stdout || '', stderr: stderr || '' });
+      };
+      try { ksu.exec(cmd, JSON.stringify({}), name); }
+      catch (e) { delete window[name]; reject(e); }
+    });
+  }
+  function toast(t) { try { ksu.toast(t); } catch (e) {} }
+
+  var lastRunning = false;
+
+  function refresh() {
+    var cmd = 'L=' + LOGF + '; M=' + MOD + '; NOW=$(date +%s); MT=$(stat -c %Y $L 2>/dev/null); [ -z "$MT" ] && MT=$NOW;' +
+      ' echo AGE=$((NOW-MT));' +
+      " echo PID=$(pgrep -f '[c]harge_logger/service.sh' | head -1);" +
+      ' echo STOPF=$([ -e $M/stop ] && echo 1 || echo 0);' +
+      ' echo SIZE=$(wc -c < $L 2>/dev/null);' +
+      ' echo LINES=$(wc -l < $L 2>/dev/null);' +
+      " echo CFG=$(cat $M/alert.conf 2>/dev/null | tr '\\n' ';');" +
+      ' echo LATCH=$( [ -e $M/.latched_below ] && echo B || echo - )$( [ -e $M/.latched_above ] && echo A || echo - );' +
+      ' echo TAIL_BEGIN;' +
+      ' tail -n 200 $L 2>/dev/null;' +
+      ' echo TAIL_END';
+    kexec(cmd).then(function (r) {
+      if (r.errno !== 0) { $('runText').textContent = '读取失败: ' + (r.stderr || r.errno); return; }
+      var kv = {};
+      var idx = r.stdout.indexOf('TAIL_BEGIN\n');
+      var head = idx >= 0 ? r.stdout.slice(0, idx) : r.stdout;
+      var tail = idx >= 0 ? r.stdout.slice(idx + 11) : '';
+      head.split('\n').forEach(function (line) {
+        var i = line.indexOf('=');
+        if (i > 0) kv[line.slice(0, i)] = line.slice(i + 1);
+      });
+      tail = tail.replace('TAIL_END', '').replace(/\n+$/, '');
+      $('logTail').textContent = tail || '(暂无日志)';
+
+      var age = parseInt(kv.AGE, 10);
+      var pid = (kv.PID || '').trim();
+      var stopf = kv.STOPF === '1';
+      var size = parseInt(kv.SIZE, 10) || 0;
+      var lines = parseInt(kv.LINES, 10) || 0;
+      var running = !!pid && isFinite(age) && age <= 12 && !stopf;
+      lastRunning = running;
+      $('dot').className = 'dot ' + (running ? 'on' : 'off');
+      $('runText').textContent = stopf ? '已停止（存在 stop 文件）'
+        : running ? '记录中 · PID ' + pid
+        : pid ? '进程在但日志停更 ' + age + ' 秒'
+        : '未运行';
+      $('metaLine').textContent = '日志 ' + (size / 1024).toFixed(1) + ' KB · ' + lines + ' 行 · 采样间隔 5s';
+
+      // 快照: 取最后一个 T= 块
+      var linesArr = tail.split('\n');
+      var start = -1;
+      for (var i = linesArr.length - 1; i >= 0; i--) {
+        if (linesArr[i].indexOf('T=') === 0) { start = i; break; }
+      }
+      var snap = {};
+      if (start >= 0) {
+        for (var j = start; j < linesArr.length; j++) {
+          var toks = linesArr[j].split(/\s+/);
+          for (var k = 0; k < toks.length; k++) {
+            var p = toks[k].indexOf('=');
+            if (p > 0) snap[toks[k].slice(0, p)] = toks[k].slice(p + 1);
+          }
+        }
+      }
+      var num = function (v) { var n = parseFloat(v); return isFinite(n) ? n : null; };
+      $('sCap').textContent = snap.cap ? snap.cap + '%' : '--';
+      $('sTemp').textContent = num(snap.tmp) !== null ? (snap.tmp / 10).toFixed(1) + '°C' : '--';
+      $('sIbat').textContent = num(snap.ibat) !== null ? (Math.abs(snap.ibat) / 1000).toFixed(0) + ' mA' : '--';
+      $('sVbat').textContent = num(snap.vbat) !== null ? (snap.vbat / 1e6).toFixed(2) + ' V' : '--';
+      $('sCtype').textContent = snap.ctype || '--';
+      $('sFcc').textContent = num(snap.fcc) !== null ? (snap.fcc / 1e6).toFixed(2) + ' A' : '--';
+      $('sCcl').textContent = snap.ccl || '--';
+      $('sUv').textContent = num(snap.uvbus) !== null ? (snap.uvbus / 1e6).toFixed(2) + ' V' : '--';
+      $('sUi').textContent = num(snap.iusb) !== null ? (Math.abs(snap.iusb) / 1000).toFixed(0) + ' mA' : '--';
+      $('sUt').textContent = snap.utype || '--';
+      $('sRt').textContent = snap.rt || '--';
+      $('sFcm').textContent = snap.fcm !== undefined ? snap.fcm : '--';
+
+      // 告警阈值/锁存状态
+      var cfg = {};
+      (kv.CFG || '').split(';').forEach(function (pair) {
+        var i = pair.indexOf('=');
+        if (i > 0) cfg[pair.slice(0, i)] = pair.slice(i + 1);
+      });
+      $('alertStat').textContent = '当前阈值: 放电≤' + (cfg.BELOW || '关') + '% · 充电≥' + (cfg.ABOVE || '关') + '% · 模式: ' + (cfg.MODE || 'gentle') + ' · 锁存: ' + (kv.LATCH || '--');
+      if ($('belowIn').value === '' && cfg.BELOW) $('belowIn').value = cfg.BELOW;
+      if ($('aboveIn').value === '' && cfg.ABOVE) $('aboveIn').value = cfg.ABOVE;
+      if (cfg.MODE) {
+        var rEl = document.querySelector('input[name=amode][value="' + cfg.MODE + '"]');
+        if (rEl) rEl.checked = true;
+      }
+    }).catch(function (e) { if (!NO_BRIDGE) $('runText').textContent = '执行失败: ' + e.message; });
+  }
+
+  $('stopBtn').addEventListener('click', function () {
+    kexec('touch ' + MOD + '/stop').then(function () { toast('已停止记录（stop 文件已创建）'); setTimeout(refresh, 800); });
+  });
+  $('resumeBtn').addEventListener('click', function () {
+    var S = MOD + '/service.sh';
+    var cmd = 'rm -f ' + MOD + '/stop; sleep 6; if ! pgrep -f \'[c]harge_logger/service.sh\' >/dev/null 2>&1; then ' +
+      'if command -v setsid >/dev/null 2>&1; then setsid sh ' + S + ' </dev/null >/dev/null 2>&1 & ' +
+      'else nohup sh ' + S + ' </dev/null >/dev/null 2>&1 & fi; fi';
+    kexec(cmd).then(function () { toast('已恢复记录'); setTimeout(refresh, 8000); });
+  });
+  $('saveAlertBtn').addEventListener('click', function () {
+    var b = $('belowIn').value === '' ? '' : parseInt($('belowIn').value, 10);
+    var a = $('aboveIn').value === '' ? '' : parseInt($('aboveIn').value, 10);
+    if (b !== '' && (b < 0 || b > 100)) { $('alertMsg').textContent = '放电阈值无效(0-100)'; return; }
+    if (a !== '' && (a < 0 || a > 100)) { $('alertMsg').textContent = '充电阈值无效(0-100)'; return; }
+    var modeEl = document.querySelector('input[name=amode]:checked');
+    var mode = modeEl ? modeEl.value : 'gentle';
+    var cmd = "printf 'BELOW=%s\\nABOVE=%s\\nMODE=%s\\n' " + (b === '' ? "''" : b) + ' ' + (a === '' ? "''" : a) + ' ' + mode +
+      ' > ' + MOD + '/alert.conf && rm -f ' + MOD + '/.latched_below ' + MOD + '/.latched_above';
+    kexec(cmd).then(function (r) {
+      $('alertMsg').textContent = r.errno === 0 ? '已保存阈值并重置锁存' : '保存失败: ' + (r.stderr || r.errno);
+      toast(r.errno === 0 ? '阈值已保存' : '保存失败');
+      setTimeout(refresh, 800);
+    });
+  });
+  $('resetLatchBtn').addEventListener('click', function () {
+    kexec('rm -f ' + MOD + '/.latched_below ' + MOD + '/.latched_above').then(function () {
+      $('alertMsg').textContent = '锁存已重置, 越限会再次提醒';
+      setTimeout(refresh, 800);
+    });
+  });
+  $('testAlertBtn').addEventListener('click', function () {
+    $('alertMsg').textContent = '自测中(会响/弹通知/振动)…';
+    kexec('sh ' + MOD + '/service.sh --test-alert').then(function (r) {
+      $('alertMsg').textContent = '自测: ' + ((r.stdout || '') + ' ' + (r.stderr || '')).trim();
+      toast('自测已执行');
+    });
+  });
+  $('clearBtn').addEventListener('click', function () {
+    if (!confirm('确定清空全部日志？此操作不可恢复。')) return;
+    kexec(': > ' + LOGF).then(function () { toast('日志已清空'); setTimeout(refresh, 800); });
+  });
+
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (b) { b.classList.add('pressed'); setTimeout(function () { b.classList.remove('pressed'); }, 160); }
+  }, true);
+
+  var htmlEl = document.documentElement;
+  var themeBtn = $('themeBtn');
+  function curTheme() { return htmlEl.classList.contains('light') ? 'light' : 'dark'; }
+  function setTheme(t) {
+    htmlEl.classList.toggle('light', t === 'light');
+    htmlEl.classList.toggle('dark', t === 'dark');
+    try { localStorage.setItem('uiTheme', t); } catch (e) {}
+  }
+  themeBtn.addEventListener('click', function (e) {
+    var next = curTheme() === 'light' ? 'dark' : 'light';
+    var rect = themeBtn.getBoundingClientRect();
+    var x = (e && e.clientX) ? e.clientX : (rect.left + rect.width / 2);
+    var y = (e && e.clientY) ? e.clientY : (rect.top + rect.height / 2);
+    if (!document.startViewTransition) { setTheme(next); return; }
+    var r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    htmlEl.style.setProperty('--tx', x + 'px');
+    htmlEl.style.setProperty('--ty', y + 'px');
+    htmlEl.style.setProperty('--tr', r + 'px');
+    htmlEl.classList.add('revealing');
+    var vt = document.startViewTransition(function () { setTheme(next); });
+    vt.finished.finally(function () { htmlEl.classList.remove('revealing'); });
+  });
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem('uiTheme'); } catch (e) {}
+    if (!saved) saved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+    setTheme(saved);
+  })();
+
+  if (NO_BRIDGE) {
+    $('bridgeWarn').hidden = false;
+  }
+  refresh();
+  setInterval(refresh, 10000);
+})();
+</script>
+</body>
+</html>

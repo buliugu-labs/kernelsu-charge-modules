@@ -1,0 +1,6 @@
+id=charge_power_limit
+name=充电功耗限制
+version=v1.4
+versionCode=5
+author=OpenCode
+description=限制电池侧恒流充电电流, 降低发热、延缓电池老化。v1.4: 新增学习模式(首次安装只记录不干预, 自动估算真实容量适配任意机型); 低电快充分层(低电量放宽提速); 预热降档(未到硬阈值先收电流)。强制模式: 安培刻度 0.5~8A + 高温保护。WebUI 实时状态+无级调节。
