@@ -135,7 +135,10 @@ log "=== 充电功耗限制模块 v1.4 启动 (conf=$CONF) ==="
       samples=$((samples + 1))
       aibat=$ibat; [ "$aibat" -lt 0 ] && aibat=$(( -aibat ))
       ibat_sum=$((ibat_sum + aibat)); ibat_n=$((ibat_n + 1))
-      uv_sum=$((uv_sum + uv)); uv_n=$((uv_n + 1))
+      # uvbus 零值/无效值不进均值(节点瞬时读0会污染统计)
+      if [ "$uv" -gt 1000000 ]; then
+        uv_sum=$((uv_sum + uv)); uv_n=$((uv_n + 1))
+      fi
 
       # 库仑积分: ah_acc 累计 µA·s (充电段内)
       ah_acc=$((ah_acc + ibat * dt))

@@ -1,0 +1,6 @@
+id=rogue_killer
+name=流氓杀手
+version=v1.0
+versionCode=1
+author=OpenCode
+description=开机自动封禁流氓/广告应用(pm disable-user 真ban)并清理残留进程; 两轮扫荡防复活; 名单见 banlist.conf, 一行一个包名, # 开头为注释。
