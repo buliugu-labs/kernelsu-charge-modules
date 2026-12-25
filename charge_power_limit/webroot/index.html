@@ -130,7 +130,7 @@ footer{font-size:11px;color:var(--mut);text-align:center;line-height:1.7;padding
   </section>
 
   <footer>
-    设置写入 limit.conf，后台循环每 30 秒强制执行一次，重启后依然有效。<br>
+    设置写入 limit.conf，后台循环每 10 秒强制执行一次，重启后依然有效。<br>
     已配置限制：<span id="cfgLimit">--</span>
   </footer>
 </div>
@@ -286,7 +286,7 @@ footer{font-size:11px;color:var(--mut);text-align:center;line-height:1.7;padding
     kexec(cmd).then(function (r) {
       if (r.errno !== 0) { showMsg('应用失败: ' + (r.stderr || 'errno ' + r.errno), false); return; }
       state.ua = ua; state.thermalOn = thermalOn; state.fromConf = true;
-      showMsg(msgText || ('已应用 ' + fmtA(ua) + 'A (' + cOf(ua) + 'C)' + (thermalOn ? ' · 高温保护开' : ' · 高温保护关') + (state.mode === 'enforce' ? '，30 秒内强制执行' : ''), true));
+      showMsg(msgText || ('已应用 ' + fmtA(ua) + 'A (' + cOf(ua) + 'C)' + (thermalOn ? ' · 高温保护开' : ' · 高温保护关') + (state.mode === 'enforce' ? '，10 秒内强制执行' : ''), true));
       if (!silent) toast(state.mode === 'learn' ? '已进入学习模式' : '充电限制已设为 ' + fmtA(ua) + 'A');
       setTimeout(refresh, 1200);
     }).catch(function (e) { if (!NO_BRIDGE) showMsg('执行失败: ' + e.message, false); });

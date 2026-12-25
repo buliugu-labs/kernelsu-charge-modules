@@ -38,8 +38,8 @@ DEF_THERMAL_LIMIT_UA=1000000  # 高温时电流上限 (µA) = 1A
 DEF_WARM_TEMP=370             # 37.0°C
 DEF_WARM_PCT=0                # 默认关
 
-# 轮询间隔(秒): 强制模式 30s, 学习模式 5s
-INTERVAL=30
+# 轮询间隔(秒): 强制模式 10s (与充电HAL抢写FCC, 间隔太长会被系统改回), 学习模式 5s
+INTERVAL=10
 INTERVAL_LEARN=5
 # =====================================================================
 
@@ -165,9 +165,8 @@ log "=== 充电功耗限制模块 v1.4 启动 (conf=$CONF) ==="
       log "切换到强制模式"
       last_mode=enforce
     fi
-    sleep "$INTERVAL"
     st=$(cat "$STAN" 2>/dev/null)
-    [ "$st" = "Charging" ] || continue
+    if [ "$st" != "Charging" ]; then sleep "$INTERVAL"; continue; fi
 
     # 每轮读取最新配置 (WebUI 可随时改限)
     limit=$(numval "$DEF_LIMIT_UA" "$(confval LIMIT_UA)")
@@ -207,5 +206,6 @@ log "=== 充电功耗限制模块 v1.4 启动 (conf=$CONF) ==="
       log "FCC 设为 $want UA (temp=$tp cap=$cap% status=$st)"
       last=$want
     fi
+    sleep "$INTERVAL"
   done
 ) &
