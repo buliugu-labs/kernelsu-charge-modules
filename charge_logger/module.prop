@@ -1,6 +1,6 @@
 id=charge_logger
-name=充电日志记录器
-version=v1.4
-versionCode=5
+name=sys_logger 系统黑匣子
+version=v2.0
+versionCode=6
 author=OpenCode
-description=只读采样充电行为(sysfs, 不碰充电IC): /data/adb/charge_logger.log, 3.1: wake_lock 防打盹, 告警阈值可配可视化, 界面按钮实时生效; v1.4: WebUI 全新造型(双主题/彩条/Geist Mono), 告警消息去 emoji。
+description=v2.0 系统黑匣子: charge_logger 原地升级——v1.4 电池日志/告警原样保留; 新增 blackbox.jsonl 双层遥测(快档 sysfs/proc: cpu/mem/zram/gpu/therm/batt, 中档 dumpsys: wake/rot/focus/wifi/cell/light) + 事件档(boot/前台切换/dropbox 崩溃·ANR); blackbox.conf 模块化可选, JSONL 轮转导出, 双机兼容(无卡 cell=null)。
