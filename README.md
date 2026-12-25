@@ -14,3 +14,6 @@
 ## 部署
 `/data/adb/modules/<id>/` 手动投放 + `chcon u:object_r:system_file:s0`, 或 ksud 安装 zip。
 脚本须 LF 无 BOM。救砖模块自保, 与本模块无冲突。
+
+## 许可
+AGPL-3.0 —— 随便玩、随便改；改了再分发（或联网提供改进服务）请同样以 AGPL-3.0 开源，福报共享。
